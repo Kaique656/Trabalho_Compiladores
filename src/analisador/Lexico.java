@@ -1,4 +1,5 @@
 package analisador;
+
 public class Lexico implements Constants
 {
     private int position;

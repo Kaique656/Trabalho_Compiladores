@@ -1,17 +1,19 @@
 package interfaceDoComando;
 
+import analisador.Constants;
 import analisador.Lexico;
 import analisador.LexicalError;
+import analisador.SemanticError;
+import analisador.Semantico;
+import analisador.Sintatico;
+import analisador.SyntaticError;
 import analisador.Token;
 
 /**
- * RESPONSÁVEL: Gustavo
- *
  * Ações de compilar e equipe (itens 14 e 15 do PDF).
  *
- * O botão "compilar" executa a análise léxica (parte 2) sobre o conteúdo do
- * editor. Os tokens só são exibidos quando o programa inteiro é analisado sem
- * erro; se ocorrer um erro léxico, a área de mensagens mostra apenas o erro.
+ * O botão "compilar" executa as análises léxica e sintática sobre o conteúdo
+ * do editor e mostra apenas o resultado: sucesso ou a mensagem de erro.
  */
 public class AcoesCompilador {
 
@@ -29,37 +31,26 @@ public class AcoesCompilador {
 
         Lexico lexico = new Lexico();
         lexico.setInput(texto);
-
-        // A listagem é montada aqui e só vai para a tela no final: assim, se um
-        // erro acontecer no meio do programa, nenhum token chega a ser exibido.
-        StringBuilder tokens = new StringBuilder();
+        Sintatico sintatico = new Sintatico();
+        Semantico semantico = new Semantico();
 
         try {
-            Token t;
-            while ((t = lexico.nextToken()) != null) {
-                tokens.append(String.format("%-8d %-22s %s%n",
-                        linhaDaPosicao(texto, t.getPosition()),
-                        ClassesDeToken.nome(t.getId()),
-                        t.getLexeme()));
-            }
+            sintatico.parse(lexico, semantico);
+            areaMensagem.mostrarMensagem("programa compilado com sucesso");
+
         } catch (LexicalError e) {
-            // Descarta tudo o que já tinha sido montado e mostra só o erro.
-            areaMensagem.mostrarMensagem(mensagemDeErro(e, texto));
-            return;
+            areaMensagem.mostrarMensagem(
+                    "linha " + linhaDaPosicao(texto, e.getPosition()) + ": erro léxico");
+
+        } catch (SyntaticError e) {
+            areaMensagem.mostrarMensagem(
+                    "linha " + linhaDaPosicao(texto, e.getPosition())
+                    + ": encontrado " + encontradoEm(texto, e.getPosition())
+                    + " " + e.getMessage());
+
+        } catch (SemanticError e) {
+            areaMensagem.mostrarMensagem(e.getMessage());
         }
-
-        StringBuilder saida = new StringBuilder();
-
-        // O cabeçalho só faz sentido quando existe pelo menos um token
-        // (editor vazio ou só com comentários não gera nenhum).
-        if (tokens.length() > 0) {
-            saida.append(String.format("%-8s %-22s %s%n", "linha", "classe", "lexema"));
-            saida.append(tokens);
-            saida.append('\n');
-        }
-
-        saida.append("programa compilado com sucesso");
-        areaMensagem.mostrarMensagem(saida.toString());
     }
 
     /** Botão "equipe" [F1] — item 15. */
@@ -70,11 +61,26 @@ public class AcoesCompilador {
                 + "Gustavo Henrique Luiz");
     }
 
-    /**
-     * Converte a posição absoluta no texto (que é o que Token e LexicalError
-     * devolvem) no número da linha correspondente, começando em 1 — igual à
-     * numeração que o NumberedBorder desenha no editor.
-     */
+    /** Descobre o token encontrado no ponto do erro, relendo o texto dali. */
+    private String encontradoEm(String texto, int posicao) {
+        Lexico lex = new Lexico();
+        lex.setInput(texto);
+        lex.setPosition(posicao);
+        try {
+            Token t = lex.nextToken();
+            if (t == null) {
+                return "EOF";
+            }
+            if (t.getId() == Constants.t_string) {
+                return "constante_string";
+            }
+            return t.getLexeme();
+        } catch (LexicalError ex) {
+            return "EOF";
+        }
+    }
+
+    /** Converte posição absoluta no texto em número de linha (começa em 1). */
     private int linhaDaPosicao(String texto, int posicao) {
         int linha = 1;
         int limite = Math.min(posicao, texto.length());
@@ -85,51 +91,5 @@ public class AcoesCompilador {
             }
         }
         return linha;
-    }
-
-    /**
-     * Traduz o erro do GALS para o formato "linha N: descrição".
-     *
-     * e.getMessage() devolve o texto cru de SCANNER_ERROR (ScannerConstants.java);
-     * cada um desses textos é convertido abaixo na mensagem pedida no enunciado.
-     */
-    private String mensagemDeErro(LexicalError e, String texto) {
-        int linha = linhaDaPosicao(texto, e.getPosition());
-        String erroGals = e.getMessage();
-        String descricao;
-
-        if ("Caractere não esperado".equals(erroGals)) {
-            descricao = caractereEm(texto, e.getPosition()) + " caractere inválido";
-
-        } else if ("Erro identificando palavra_string".equals(erroGals)) {
-            descricao = "constante_string não fechada";
-
-        } else if ("Erro identificando <ignorar>".equals(erroGals)) {
-            descricao = "comentário não fechado";
-
-        } else if ("Erro identificando float".equals(erroGals)) {
-            descricao = "constante_float inválida";
-
-        } else if ("Erro identificando palavra_reservada".equals(erroGals)
-                || "Erro identificando bool".equals(erroGals)
-                || "Erro identificando int".equals(erroGals)
-                || "Erro identificando string".equals(erroGals)
-                || "Erro identificando numero_float".equals(erroGals)) {
-            descricao = "identificador inválido";
-
-        } else {
-            // Qualquer mensagem nova que o GALS venha a gerar aparece como veio.
-            descricao = erroGals;
-        }
-
-        return "linha " + linha + ": " + descricao;
-    }
-
-    /** Devolve o caractere que causou o erro, para compor a mensagem. */
-    private String caractereEm(String texto, int posicao) {
-        if (posicao < 0 || posicao >= texto.length()) {
-            return "fim de arquivo";
-        }
-        return String.valueOf(texto.charAt(posicao));
     }
 }

@@ -1,4 +1,5 @@
 package analisador;
+
 public class Token
 {
     private int id;
