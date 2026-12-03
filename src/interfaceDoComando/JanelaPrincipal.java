@@ -75,7 +75,7 @@ public class JanelaPrincipal {
 
     public void adicionarBotoes() {
 
-        Botoes b = new Botoes();//oi
+        Botoes b = new Botoes();//oi oi
 
         JButton novo = b.novo();
         novo.setBounds(10, 10, 150, 50);
