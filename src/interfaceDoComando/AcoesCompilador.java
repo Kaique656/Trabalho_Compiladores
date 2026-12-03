@@ -57,7 +57,7 @@ public class AcoesCompilador {
             areaMensagem.mostrarMensagem(
                     "linha " + linhaDaPosicao(texto, e.getPosition())
                     + ": encontrado " + encontradoEm(texto, e.getPosition())
-                    + " " + e.getMessage());
+                    + ", erro sintático");
 
         } catch (SemanticError e) {
             areaMensagem.mostrarMensagem(
