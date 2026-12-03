@@ -95,6 +95,11 @@ public class AcoesArquivo {
         }
     }
 
+    /** Arquivo atualmente aberto/salvo (null se ainda não foi salvo). */
+    public File getArquivoAtual() {
+        return arquivoAtual;
+    }
+
     /** Grava o conteúdo do editor no arquivo, em formato compatível com o Notepad. */
     private void gravar(File destino) throws IOException {
         // O editor guarda as quebras como \n; o Notepad do Windows espera \r\n.

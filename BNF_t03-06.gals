@@ -1,0 +1,260 @@
+#Options
+GenerateScanner = true
+GenerateParser = true
+Language = Java
+ScannerName = Lexico
+ParserName = Sintatico
+SemanticName = Semantico
+Package = analisador
+ScannerCaseSensitive = true
+ScannerTable = Compact
+Input = String
+Parser = LL
+#RegularDefinitions
+comentario_bloco: #[^#]*#
+
+#Tokens
+
+
+
+pr:! [a-z]([A-Z]?[a-z])*
+
+id_int:! i_[a-zA-Z]([a-zA-Z]|[0-9])*
+
+id_float:! f_[a-zA-Z]([a-zA-Z]|[0-9])*
+
+id_string:! s_[a-zA-Z]([a-zA-Z]|[0-9])*
+
+id_bool:! b_[a-zA-Z]([a-zA-Z]|[0-9])*
+
+int:! [0-9]+
+
+float:! [0-9]+,[0-9]+
+
+string:! \"[^\n \" \\]*\"
+
+
+
+// símbolos especiais
+"="
+"("
+")"
+","
+"{"
+"}"
+"["
+"]"
+"<-"
+"<>"
+"<"
+">"
+"+"
+"-"
+"*"
+"/"
+
+// palavras reservadas
+pr_module      = pr: "module"
+pr_in          = pr: "in"
+pr_out         = pr: "out"
+pr_if          = pr: "if"
+pr_while       = pr: "while"
+pr_isFalseDo   = pr: "isFalseDo"
+pr_isTrueDo    = pr: "isTrueDo"
+pr_and         = pr: "and"
+pr_or          = pr: "or"
+pr_true        = pr: "true"
+pr_false       = pr: "false"
+pr_not         = pr: "not"
+
+// caracteres de formatação
+:[\n\s\t]
+:! {comentario_bloco}
+#NonTerminals
+<programa>
+<declaracao_variaveis>
+
+
+<lista_v>
+
+<expressao>
+
+<lista_id>
+
+<identificador>
+
+<lista_exp>
+
+<lista_cmd>
+<opcional_false>
+<opcional_true>
+<cmd_repeticao>
+
+<selecao_id>
+<cmd_atribuicao>
+<cmd_entrada>
+<cmd_saida>
+
+
+<cmd_selecao>
+
+<opcional_exp>
+
+
+<cmd>
+
+<opcional_int>
+
+<expressao_>
+
+<termo_logico>
+
+<relacional>
+
+<relacional_>
+
+<operador_relacional>
+
+<aritmetica>
+
+<aritmetica_>
+
+<termo_aritmetico>
+
+<termo_aritmetico_>
+
+<fator>
+
+<identificador_expressao>
+
+<vetor>
+
+<lista_v1>
+
+<lista_id1>
+
+<lista_exp1>
+
+<cmd_selecao1>
+
+<cmd_repeticao1>
+
+<lista_cmd1>
+#Grammar
+<programa> ::= pr_module #101 <declaracao_variaveis> "{" <lista_cmd> "}" #102;
+
+//<lista_v> ::=  <identificador> | <identificador>"," <lista_v>;
+
+<lista_v> ::=  <identificador> <lista_v1>;
+
+<lista_v1> ::= î | "," <lista_v>; 
+
+
+
+<selecao_id> ::=  id_int | id_float | id_string | id_bool;
+
+<identificador> ::= <selecao_id> #103 <opcional_int>;
+
+<opcional_int> ::= #104 | "[" int #105 "]";
+
+<cmd_atribuicao> ::= <selecao_id> #103 <opcional_exp> "<-" <expressao> #106;
+
+<cmd_entrada> ::= pr_in "(" <lista_id> ")";
+
+
+
+//<lista_id> ::= <selecao_id> <opcional_exp> | <selecao_id> <opcional_exp> "," <lista_id>;
+
+<lista_id> ::= <selecao_id> #103 <opcional_exp> #108 <lista_id1>;
+
+<lista_id1> ::= î | "," <lista_id>;
+
+
+
+<cmd_saida> ::= pr_out "(" <lista_exp> ")";
+
+
+
+//<lista_exp> ::= <expressao> | <expressao>"," <lista_exp>;
+
+<lista_exp> ::= <expressao> #109 <lista_exp1>;
+
+<lista_exp1> ::= î | "," <lista_exp>;
+
+
+
+//<cmd_selecao> ::= pr_if "(" <expressao> ")" pr_isTrueDo "{" <lista_cmd> "}" <opcional_false> |  pr_if "(" <expressao> ")" pr_isFalseDo "{" <lista_cmd> "}" <opcional_true> ;
+
+<cmd_selecao> ::= pr_if "(" <expressao> ")" <cmd_selecao1> #111;
+
+<cmd_selecao1> ::= pr_isTrueDo #110 "{" <lista_cmd> "}" <opcional_false> | pr_isFalseDo #110 "{" <lista_cmd> "}" <opcional_true> ;
+
+
+
+<opcional_exp> ::= î | #107 "[" <expressao> "]" #134;
+
+<opcional_false> ::= î |  pr_isFalseDo #112 "{" <lista_cmd> "}" ;
+
+<opcional_true> ::= î | pr_isTrueDo #112 "{" <lista_cmd> "}";
+
+
+
+
+//<cmd_repeticao> ::= pr_while "(" <expressao> ")" pr_isTrueDo "{" <lista_cmd> "}" | pr_while "(" <expressao> ")" pr_isFalseDo "{" <lista_cmd> "}";
+
+<cmd_repeticao> ::= #113 pr_while "(" <expressao> ")" <cmd_repeticao1>;
+
+<cmd_repeticao1> ::= pr_isTrueDo #114 "{" <lista_cmd> "}" #115 | pr_isFalseDo #114 "{" <lista_cmd> "}" #115;
+
+
+
+
+//<lista_cmd> ::= <cmd> | <cmd> <lista_cmd>;
+
+<lista_cmd> ::= <cmd> <lista_cmd1>;
+
+<lista_cmd1> ::= î | <lista_cmd>;
+
+
+
+
+<cmd> ::= <cmd_atribuicao> | <cmd_entrada> | <cmd_saida> | <cmd_selecao> | <cmd_repeticao>; 
+
+<declaracao_variaveis> ::= î | <lista_v>;
+
+
+
+
+<expressao> ::= <termo_logico> <expressao_> ;
+
+<expressao_> ::= î | pr_and <termo_logico> #116 <expressao_> | pr_or <termo_logico> #117 <expressao_> ;
+
+<termo_logico> ::= <relacional> | pr_true #118 | pr_false #119 | pr_not <termo_logico> #120 ;
+
+<relacional> ::= <aritmetica> <relacional_> ;
+
+<relacional_> ::= î | <operador_relacional> #121 <aritmetica> #122 ;
+
+<operador_relacional>::= "=" | "<>" | "<" | ">" ;
+
+<aritmetica> ::= <termo_aritmetico> <aritmetica_> ;
+
+<aritmetica_> ::= î | "+" <termo_aritmetico> #123 <aritmetica_> |
+ "-" <termo_aritmetico> #124 <aritmetica_> ;
+
+<termo_aritmetico> ::= <fator> <termo_aritmetico_> ;
+
+<termo_aritmetico_> ::= î | "*" <fator> #125 <termo_aritmetico_> | "/" <fator> #126 <termo_aritmetico_> ;
+
+<fator> ::= <identificador_expressao> #127 <vetor> |
+ int #128 |
+ float #129 |
+ string #130 |
+ "(" <expressao> ")" |
+ "+" <fator> #131 |
+ "-" <fator> #132 ;
+
+<identificador_expressao>::= id_int | id_float | id_string | id_bool;
+
+<vetor> ::= î | "[" <expressao> "]" #133 ; 
+

@@ -9,20 +9,31 @@ import analisador.Sintatico;
 import analisador.SyntaticError;
 import analisador.Token;
 
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
+
 /**
  * Ações de compilar e equipe (itens 14 e 15 do PDF).
  *
- * O botão "compilar" executa as análises léxica e sintática sobre o conteúdo
- * do editor e mostra apenas o resultado: sucesso ou a mensagem de erro.
+ * O botão "compilar" executa as análises léxica, sintática e semântica sobre o
+ * conteúdo do editor e mostra o resultado: sucesso ou a mensagem de erro.
+ * Em caso de sucesso, grava o código objeto (.il) na MESMA pasta do programa
+ * fonte, com o mesmo nome do arquivo (ex.: c:\temp\teste01.txt -> c:\temp\teste01.il).
  */
 public class AcoesCompilador {
 
     private Editor editor;
     private AreaMenssagem areaMensagem;
+    private AcoesArquivo acoesArquivo;
 
-    public AcoesCompilador(Editor editor, AreaMenssagem areaMensagem) {
+    public AcoesCompilador(Editor editor, AreaMenssagem areaMensagem, AcoesArquivo acoesArquivo) {
         this.editor = editor;
         this.areaMensagem = areaMensagem;
+        this.acoesArquivo = acoesArquivo;
     }
 
     /** Botão "compilar" [F7] — item 14. */
@@ -36,7 +47,7 @@ public class AcoesCompilador {
 
         try {
             sintatico.parse(lexico, semantico);
-            areaMensagem.mostrarMensagem("programa compilado com sucesso");
+            gerarCodigoObjeto(semantico.getCodigoObjeto());
 
         } catch (LexicalError e) {
             areaMensagem.mostrarMensagem(
@@ -49,8 +60,38 @@ public class AcoesCompilador {
                     + " " + e.getMessage());
 
         } catch (SemanticError e) {
-            areaMensagem.mostrarMensagem(e.getMessage());
+            areaMensagem.mostrarMensagem(
+                    "linha " + linhaDaPosicao(texto, e.getPosition()) + ": " + e.getMessage());
         }
+    }
+
+    /**
+     * Grava o código objeto em um arquivo .il com o mesmo nome e na mesma pasta
+     * do programa fonte. Considera-se que só são compilados arquivos já salvos.
+     */
+    private void gerarCodigoObjeto(String codigo) {
+        File fonte = acoesArquivo.getArquivoAtual();
+        if (fonte == null) {
+            areaMensagem.mostrarMensagem("programa compilado com sucesso\n"
+                    + "(salve o arquivo para gerar o código objeto .il)");
+            return;
+        }
+
+        String nome = fonte.getName();
+        int ponto = nome.lastIndexOf('.');
+        String base = (ponto > 0) ? nome.substring(0, ponto) : nome;
+        File destino = new File(fonte.getAbsoluteFile().getParentFile(), base + ".il");
+
+        try (BufferedWriter escritor = new BufferedWriter(new OutputStreamWriter(
+                new FileOutputStream(destino), StandardCharsets.UTF_8))) {
+            escritor.write(codigo.replace("\n", "\r\n"));
+        } catch (IOException e) {
+            areaMensagem.mostrarMensagem("programa compilado com sucesso\n"
+                    + "Erro ao gravar o código objeto: " + e.getMessage());
+            return;
+        }
+
+        areaMensagem.mostrarMensagem("programa compilado com sucesso");
     }
 
     /** Botão "equipe" [F1] — item 15. */
